@@ -90,9 +90,11 @@ python run_distributed_queue.py
 
 Default local URLs (verified at runtime):
 
-- Frontend dashboard: `http://127.0.0.1:8080/`
-- Backend API: `http://127.0.0.1:8000/`
-- Health: `http://127.0.0.1:8000/health`
+- Frontend dashboard: `http://127.0.0.1:18080/`
+- Backend API: `http://127.0.0.1:18000/`
+- Health: `http://127.0.0.1:18000/health`
+
+Ports `18000`/`18080` are used by default to avoid collisions with other local apps on `8000`/`8080`. Override with `DTQ_BACKEND_PORT` / `DTQ_FRONTEND_PORT`.
 
 ## API Endpoints
 
