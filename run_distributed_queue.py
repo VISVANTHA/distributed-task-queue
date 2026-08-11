@@ -142,24 +142,14 @@ def main() -> int:
             if be_docker:
                 name = "dtq-backend-run"
                 stop_container(name)
-                # Phase 1: install deps (blocking) so health checks are not raced
-                install_code = run_in_docker(
-                    expected["be"],
-                    [
-                        "-c",
-                        "import subprocess,sys; "
-                        "subprocess.check_call([sys.executable,'-m','pip','install','-e','/app/backend_python'])",
-                    ],
-                )
-                if install_code != 0:
-                    raise SystemExit("Failed to install backend deps in Docker")
-                # Phase 2: start server
+                # Install + serve in ONE container so site-packages persist for the process
                 code = run_in_docker(
                     expected["be"],
                     [
                         "-c",
                         (
                             "import os,subprocess,sys; "
+                            "subprocess.check_call([sys.executable,'-m','pip','install','-e','/app/backend_python']); "
                             "os.environ['DTQ_BACKEND_HOST']='0.0.0.0'; "
                             f"os.environ['DTQ_BACKEND_PORT']='{backend_port}'; "
                             "raise SystemExit(subprocess.call(["
@@ -195,22 +185,13 @@ def main() -> int:
             if fe_docker:
                 name = "dtq-frontend-run"
                 stop_container(name)
-                install_code = run_in_docker(
-                    expected["fe"],
-                    [
-                        "-c",
-                        "import subprocess,sys; "
-                        "subprocess.check_call([sys.executable,'-m','pip','install','-e','/app/frontend_python'])",
-                    ],
-                )
-                if install_code != 0:
-                    raise SystemExit("Failed to install frontend deps in Docker")
                 code = run_in_docker(
                     expected["fe"],
                     [
                         "-c",
                         (
                             "import os,subprocess,sys; "
+                            "subprocess.check_call([sys.executable,'-m','pip','install','-e','/app/frontend_python']); "
                             f"os.environ['DTQ_BACKEND_URL']='http://host.docker.internal:{backend_port}'; "
                             "os.environ['DTQ_FRONTEND_HOST']='0.0.0.0'; "
                             f"os.environ['DTQ_FRONTEND_PORT']='{frontend_port}'; "
@@ -232,8 +213,10 @@ def main() -> int:
                 )
                 procs.append(fe_proc)
 
-        backend_ok = True if args.no_backend else wait_url(health_url, 60)
-        frontend_ok = True if args.no_frontend else wait_url(frontend_url, 60)
+        # Docker images may need extra time for in-container pip install
+        wait_secs = 180.0 if (fe_docker or be_docker) else 60.0
+        backend_ok = True if args.no_backend else wait_url(health_url, wait_secs)
+        frontend_ok = True if args.no_frontend else wait_url(frontend_url, wait_secs)
 
         print_banner(
             expected,
