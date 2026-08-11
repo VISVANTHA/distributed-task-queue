@@ -1,0 +1,16 @@
+{
+  "sample_tasks": [
+    {
+      "name": "Sample Task",
+      "type": "computation",
+      "payload": {"value": 10},
+      "priority": "normal"
+    },
+    {
+      "name": "Echo Task",
+      "type": "echo",
+      "payload": {"message": "hello"},
+      "priority": "low"
+    }
+  ]
+}

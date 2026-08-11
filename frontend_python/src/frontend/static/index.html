@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Distributed Task Queue Dashboard</title>
+  <link rel="stylesheet" href="/css/dashboard.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Distributed Task Queue</h1>
+      <p class="subtitle">Distributed Task Queue Dashboard</p>
+    </div>
+    <div class="status-pills">
+      <span id="appStatus" class="pill">Status: Unknown</span>
+      <span id="backendStatus" class="pill">Backend: Checking</span>
+      <span id="queuePill" class="pill">Queue: —</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card env-card">
+      <h2>Environment</h2>
+      <div class="env-grid">
+        <div>
+          <label>Frontend Python</label>
+          <strong id="feVersion">—</strong>
+        </div>
+        <div>
+          <label>Backend Python</label>
+          <strong id="beVersion">—</strong>
+        </div>
+        <div class="span-2">
+          <label>Branch</label>
+          <strong id="branchName">—</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Task Submission</h2>
+      <form id="taskForm" class="form-grid">
+        <label>
+          Task Name
+          <input id="taskName" name="name" value="Sample Task" required />
+        </label>
+        <label>
+          Task Type
+          <select id="taskType" name="type">
+            <option value="computation">computation</option>
+            <option value="echo">echo</option>
+            <option value="fail">fail</option>
+          </select>
+        </label>
+        <label class="span-2">
+          Payload / Input
+          <textarea id="taskPayload" name="payload" rows="3">{"value": 10}</textarea>
+        </label>
+        <label>
+          Priority
+          <select id="taskPriority" name="priority">
+            <option value="normal">Normal</option>
+            <option value="high">High</option>
+            <option value="low">Low</option>
+          </select>
+        </label>
+        <div class="actions">
+          <button type="submit" class="btn primary">Submit Task</button>
+        </div>
+      </form>
+      <p id="formMessage" class="message" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2>Queue Statistics</h2>
+      <div class="stats">
+        <div class="stat"><span>Pending Tasks</span><strong id="statPending">0</strong></div>
+        <div class="stat"><span>Running Tasks</span><strong id="statRunning">0</strong></div>
+        <div class="stat"><span>Completed Tasks</span><strong id="statCompleted">0</strong></div>
+        <div class="stat"><span>Failed Tasks</span><strong id="statFailed">0</strong></div>
+        <div class="stat"><span>Workers Available</span><strong id="statWorkers">0</strong></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Worker Status</h2>
+      <div id="workerList" class="worker-list"></div>
+    </section>
+
+    <section class="card span-all">
+      <h2>Task Table</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Task ID</th>
+              <th>Task Name</th>
+              <th>Status</th>
+              <th>Worker</th>
+              <th>Created</th>
+              <th>Completed</th>
+            </tr>
+          </thead>
+          <tbody id="taskTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Task Details</h2>
+      <pre id="taskDetails" class="details">Select a task to view details.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Activity Log</h2>
+      <ul id="activityLog" class="activity"></ul>
+    </section>
+  </main>
+
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

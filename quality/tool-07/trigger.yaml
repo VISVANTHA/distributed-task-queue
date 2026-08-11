@@ -1,0 +1,15 @@
+tool: "radon+lizard"
+version: "lizard / radon"
+language: python
+language_version: "3.10"
+technique: "Readability / Maintainability"
+classification: "Cyclomatic Complexity"
+target_files:
+  - complexity_sample.py
+run:
+  command: "bash run_radon_lizard.sh"
+notes: >
+  lizard is required and works on 3.10-syntax source. radon is optional;
+  when missing the script still succeeds after lizard reports complexity.
+expects:
+  - complexity_score_reported: true

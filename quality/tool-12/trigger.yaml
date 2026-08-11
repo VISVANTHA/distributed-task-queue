@@ -1,0 +1,12 @@
+tool: testmon
+language: python
+language_version: "3.10"
+technique: "Test Prioritization"
+classification: "QA Resource Allocation"
+target_files:
+  - util_functions.py
+  - test_util_functions.py
+run:
+  command: "bash run_testmon.sh"
+expects:
+  - tests_executed: true

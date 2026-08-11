@@ -1,0 +1,10 @@
+{
+  "computation": {
+    "input": 10,
+    "result": 100,
+    "operation": "square"
+  },
+  "echo": {
+    "echo": {"message": "hello"}
+  }
+}

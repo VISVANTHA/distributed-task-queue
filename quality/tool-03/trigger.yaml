@@ -1,0 +1,12 @@
+tool: coverage.py
+language: python
+language_version: "3.10"
+technique: "Control Flow Testing"
+classification: "Statement / Branch Coverage"
+target_files:
+  - calculator.py
+  - test_calculator.py
+run:
+  command: "bash run_coverage.sh"
+expects:
+  - coverage_report_generated: true

@@ -1,0 +1,16 @@
+tool: pylint
+version: "4.0.6"
+language: python
+language_version: "3.10"
+technique: "Static Code Analysis"
+classification: "Lint / Rule Violations"
+target_files:
+  - lint_violations.py
+run:
+  command: "bash run_pylint.sh"
+requirements:
+  - pylint==4.0.6
+notes: >
+  Target source is Python 3.10 only. Scanned with pylint --py-version=3.10.
+expects:
+  - violations_detected: true

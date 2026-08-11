@@ -1,0 +1,123 @@
+Distributed Task Queue — Architecture
+=====================================
+
+Logical Flow
+------------
+
+                         User
+                          |
+                          v
+                 HTML Dashboard
+                          |
+                          v
+                  Frontend Python
+                          |
+                          | Submit Task
+                          v
+                    Backend API
+                          |
+                          v
+                   Queue Manager
+                          |
+                          v
+                     Task Queue
+                      |       |
+                      v       v
+                   Worker 1  Worker 2
+                      |       |
+                      +---+---+
+                          |
+                          v
+                    Task Processor
+                          |
+                          v
+                     Task Result
+                          |
+                          v
+                  Backend Status API
+                          |
+                          v
+                  Frontend Dashboard
+                          |
+                          v
+                 Shared Quality Layer
+                   +-- Tool 01
+                   +-- Tool 02
+                   +-- ...
+                   +-- Tool 14
+
+
+Components
+----------
+
+frontend_python/
+  - cli.py            CLI for submit/status/health
+  - dashboard.py      Text dashboard
+  - queue_client.py   HTTP client to backend
+  - web_server.py     Serves HTML dashboard
+  - static/           HTML/CSS/JS UI
+
+backend_python/
+  - api.py            FastAPI endpoints
+  - queue_manager.py  Priority queue + task store
+  - worker.py         Worker pool + states
+  - task_processor.py Dispatches task handlers
+  - scheduler.py      Keeps workers online
+
+tasks/
+  - sample_tasks.py
+  - task_definitions.json
+
+fixtures/
+  - sample_tasks.json
+  - expected_results.json
+
+quality/
+  - tool-01 .. tool-14   Shared quality triggers (no FE/BE duplicates)
+
+
+Worker States
+-------------
+
+IDLE
+PROCESSING
+COMPLETED
+FAILED
+
+
+Branch Naming
+-------------
+
+Python_FE<FE>_BE<BE>
+
+Frontend and backend versions must differ.
+
+
+Version Enforcement
+-------------------
+
+- frontend_python/pyproject.toml  requires-python ==FE.*
+- backend_python/pyproject.toml   requires-python ==BE.*
+- version_config.json             active FE/BE/branch
+- run_distributed_queue.py        fail-fast runtime validation
+- build_all.py                    uses separate FE and BE interpreters
+
+
+No-Duplicate Quality Rule
+-------------------------
+
+Only one shared quality/ tree.
+Do not create frontend_python/quality or backend_python/quality.
+
+
+Build Process
+-------------
+
+1. Validate FE/BE interpreters
+2. Build frontend with FE Python
+3. Build backend with BE Python
+4. Run FE tests with FE Python
+5. Run BE tests with BE Python
+6. Start backend + workers + frontend
+7. Run E2E validation
+8. Record verified accessible URLs

@@ -1,0 +1,11 @@
+tool: crosshair
+language: python
+language_version: "3.10"
+technique: "Property-Based Testing"
+classification: "Design by Contract"
+target_files:
+  - contract_examples.py
+run:
+  command: "bash run_crosshair.sh"
+expects:
+  - contracts_checked: true

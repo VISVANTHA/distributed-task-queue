@@ -1,0 +1,25 @@
+{
+  "tasks": [
+    {
+      "name": "Sample Task",
+      "type": "computation",
+      "payload": {"value": 10},
+      "priority": "normal",
+      "description": "Square a numeric value"
+    },
+    {
+      "name": "Echo Task",
+      "type": "echo",
+      "payload": {"message": "hello"},
+      "priority": "low",
+      "description": "Echo payload back as result"
+    },
+    {
+      "name": "Failing Task",
+      "type": "fail",
+      "payload": {"message": "forced failure"},
+      "priority": "high",
+      "description": "Task that fails intentionally for error-path validation"
+    }
+  ]
+}

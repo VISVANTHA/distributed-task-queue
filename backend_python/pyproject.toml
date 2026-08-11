@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dtq-backend"
+version = "1.0.0"
+description = "Distributed Task Queue backend API, workers, and scheduler"
+readme = "README.md"
+requires-python = "==3.10.*"
+dependencies = [
+  "fastapi>=0.100.0,<0.116.0",
+  "uvicorn[standard]>=0.22.0,<0.35.0",
+  "pydantic>=1.10.0,<3.0.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0.0", "httpx>=0.24.0"]
+
+[project.scripts]
+dtq-backend = "backend.api:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", ".."]

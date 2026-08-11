@@ -1,0 +1,11 @@
+tool: beniget
+language: python
+language_version: "3.10"
+technique: "Static Analysis"
+classification: "Def-Use Analysis"
+target_files:
+  - def_use_analysis.py
+run:
+  command: "bash run_beniget.sh"
+expects:
+  - def_use_analysis_generated: true

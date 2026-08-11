@@ -1,0 +1,12 @@
+tool: pymcdc
+language: python
+language_version: "3.10"
+technique: "Control Flow Testing"
+classification: "MC/DC Coverage"
+target_files:
+  - mcdc_decision.py
+  - test_mcdc_decision.py
+run:
+  command: "bash run_pymcdc.sh"
+expects:
+  - tests_executed: true

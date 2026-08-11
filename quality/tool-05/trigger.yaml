@@ -1,0 +1,16 @@
+tool: pip-audit
+version: "2.7.3"
+language: python
+language_version: "3.10"
+technique: "Software Composition Analysis"
+classification: "Dependency Vulnerability Detection"
+target_files:
+  - requirements.txt
+run:
+  command: "bash run_pip_audit.sh"
+requirements:
+  - pip-audit>=2.7.0
+notes: >
+  Branch target is Python 3.10. Target is requirements.txt with known CVEs.
+expects:
+  - vulnerabilities_detected: true

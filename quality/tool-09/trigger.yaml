@@ -1,0 +1,12 @@
+tool: cosmic-ray
+language: python
+language_version: "3.10"
+technique: "Mutation Testing"
+classification: "Fault Detection"
+target_files:
+  - calculator.py
+  - test_calculator.py
+run:
+  command: "bash run_cosmic_ray.sh"
+expects:
+  - mutation_testing_executed: true

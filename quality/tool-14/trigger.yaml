@@ -1,0 +1,16 @@
+tool: pydriller
+version: "2.9"
+language: python
+language_version: "3.10"
+technique: "Development Process Analysis"
+classification: "Code Churn"
+target_files: []
+run:
+  command: "bash run_pydriller.sh"
+requirements:
+  - pydriller>=2.9
+notes: >
+  Branch target is Python 3.10. Reads git commit history via
+  Repository(...).traverse_commits() (no application .py fixture required).
+expects:
+  - churn_report_generated: true

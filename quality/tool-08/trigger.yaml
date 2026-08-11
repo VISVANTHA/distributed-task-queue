@@ -1,0 +1,11 @@
+tool: complexipy
+language: python
+language_version: "3.10"
+technique: "Readability / Maintainability"
+classification: "Cognitive Complexity"
+target_files:
+  - complexity_sample.py
+run:
+  command: "bash run_complexipy.sh"
+expects:
+  - complexity_score_reported: true
