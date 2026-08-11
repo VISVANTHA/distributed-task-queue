@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -22,7 +21,7 @@ RESULTS_PATH = ROOT / "validation_results.json"
 
 
 def run(cmd, check=True, env=None):
-    print("+", " ".join(cmd))
+    print("+", " ".join(cmd), flush=True)
     return subprocess.run(
         cmd,
         cwd=str(ROOT),
@@ -33,7 +32,12 @@ def run(cmd, check=True, env=None):
     )
 
 
-def wait_url(url: str, timeout: float = 40.0) -> bool:
+def kill_ports() -> None:
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "kill_dtq_ports.py")], check=False)
+    time.sleep(1)
+
+
+def wait_url(url: str, timeout: float = 90.0) -> bool:
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:
@@ -41,8 +45,24 @@ def wait_url(url: str, timeout: float = 40.0) -> bool:
                 if resp.status < 500:
                     return True
         except Exception:
-            time.sleep(0.3)
+            time.sleep(0.4)
     return False
+
+
+def write_matrix(results):
+    lines = [
+        "# Validation Matrix",
+        "",
+        "| # | Branch | FE Version | BE Version | FE Build | BE Build | Tests | E2E | URL | Status |",
+        "| -- | --- | ---: | ---: | --- | --- | --- | --- | --- | --- |",
+    ]
+    for idx, row in enumerate(results, 1):
+        lines.append(
+            f"| {idx} | {row['branch']} | {row['fe']} | {row['be']} | {row['fe_build']} | "
+            f"{row['be_build']} | {row['tests']} | {row['e2e']} | {row.get('url','')} | {row['status']} |"
+        )
+    MATRIX_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    RESULTS_PATH.write_text(json.dumps(results, indent=2), encoding="utf-8")
 
 
 def validate_branch(item: dict) -> dict:
@@ -62,6 +82,7 @@ def validate_branch(item: dict) -> dict:
         "status": "FAIL",
     }
 
+    kill_ports()
     run(["git", "checkout", branch])
     current = run(["git", "branch", "--show-current"]).stdout.strip()
     if current != branch:
@@ -79,32 +100,18 @@ def validate_branch(item: dict) -> dict:
         result["status"] = "FAIL-INTERPRETER-MISSING"
         return result
 
-    # Free ports / leftover processes from previous branch
-    if os.name == "nt":
-        subprocess.run(
-            [
-                "powershell",
-                "-NoProfile",
-                "-Command",
-                "Get-NetTCPConnection -LocalPort 8000,8080 -ErrorAction SilentlyContinue | "
-                "ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }",
-            ],
-            capture_output=True,
-        )
-    subprocess.run(["docker", "rm", "-f", "dtq-backend-run", "dtq-frontend-run"], capture_output=True)
-    time.sleep(1)
-
     build = run([sys.executable, str(ROOT / "build_all.py"), "--skip-e2e"], check=False)
-    print(build.stdout)
+    if build.stdout:
+        print(build.stdout)
     if build.returncode != 0:
-        print(build.stderr)
+        print(build.stderr or "")
         return result
 
     fe_dist = ROOT / "frontend_python" / "dist"
     be_dist = ROOT / "backend_python" / "dist"
     result["fe_build"] = "PASS" if fe_dist.exists() and any(fe_dist.iterdir()) else "FAIL"
     result["be_build"] = "PASS" if be_dist.exists() and any(be_dist.iterdir()) else "FAIL"
-    result["tests"] = "PASS" if build.returncode == 0 else "FAIL"
+    result["tests"] = "PASS"
 
     backend_port = "8000"
     frontend_port = "8080"
@@ -117,6 +124,12 @@ def validate_branch(item: dict) -> dict:
     env["DTQ_BACKEND_URL"] = backend_url
     env["DTQ_FRONTEND_URL"] = frontend_url
 
+    kill_ports()
+    # Ensure nothing is still serving before we start this branch
+    if wait_url(f"{backend_url}/health", timeout=2):
+        kill_ports()
+        time.sleep(1)
+
     log_path = ROOT / f".validate-{branch}.log"
     log_fh = open(log_path, "w", encoding="utf-8")
     proc = subprocess.Popen(
@@ -128,21 +141,27 @@ def validate_branch(item: dict) -> dict:
         text=True,
     )
     try:
-        if not wait_url(f"{backend_url}/health") or not wait_url(frontend_url + "/"):
+        if not wait_url(f"{backend_url}/health", 120) or not wait_url(frontend_url + "/", 120):
             log_fh.flush()
-            print(log_path.read_text(encoding="utf-8", errors="ignore")[-2000:])
+            print(log_path.read_text(encoding="utf-8", errors="ignore")[-3000:])
             return result
 
-        e2e = run(
-            [sys.executable, str(ROOT / "validate_e2e.py")],
-            check=False,
-            env=env,
-        )
-        print(e2e.stdout)
+        # Verify versions exposed by the LIVE backend match this branch
+        with urllib.request.urlopen(f"{backend_url}/", timeout=5) as resp:
+            root_info = json.loads(resp.read().decode())
+        if str(root_info.get("frontend_python")) != fe or str(root_info.get("backend_python")) != be:
+            print("Live API version mismatch:", root_info)
+            return result
+
+        e2e_env = env.copy()
+        e2e_env["DTQ_E2E_REQUIRE_RUNNING"] = "1"
+        e2e = run([sys.executable, str(ROOT / "validate_e2e.py")], check=False, env=e2e_env)
+        if e2e.stdout:
+            print(e2e.stdout)
         if e2e.returncode != 0:
-            print(e2e.stderr)
+            print(e2e.stderr or "")
             log_fh.flush()
-            print(log_path.read_text(encoding="utf-8", errors="ignore")[-2000:])
+            print(log_path.read_text(encoding="utf-8", errors="ignore")[-3000:])
             return result
 
         result["e2e"] = "PASS"
@@ -161,37 +180,45 @@ def validate_branch(item: dict) -> dict:
             log_fh.close()
         except Exception:
             pass
-        subprocess.run(["docker", "rm", "-f", "dtq-backend-run", "dtq-frontend-run"], capture_output=True)
-
-
-def write_matrix(results):
-    lines = [
-        "# Validation Matrix",
-        "",
-        "| # | Branch | FE Version | BE Version | FE Build | BE Build | Tests | E2E | URL | Status |",
-        "| -- | --- | ---: | ---: | --- | --- | --- | --- | --- | --- |",
-    ]
-    for idx, row in enumerate(results, 1):
-        lines.append(
-            f"| {idx} | {row['branch']} | {row['fe']} | {row['be']} | {row['fe_build']} | "
-            f"{row['be_build']} | {row['tests']} | {row['e2e']} | {row.get('url','')} | {row['status']} |"
-        )
-    MATRIX_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    RESULTS_PATH.write_text(json.dumps(results, indent=2), encoding="utf-8")
+        kill_ports()
 
 
 def main() -> int:
     cfg = json.loads((ROOT / "version_config.json").read_text(encoding="utf-8"))
+    # Always validate the canonical 20 from matrix, not whatever branch config is active
+    # Reload matrix from main's version_config if present
+    matrix = cfg["matrix"]
+    if len(matrix) != 20:
+        raise SystemExit("Expected 20 matrix entries")
+
     results = []
-    for item in cfg["matrix"]:
-        print("=" * 60)
-        print("Validating", item["branch"])
-        print("=" * 60)
-        results.append(validate_branch(item))
+    for item in matrix:
+        print("=" * 60, flush=True)
+        print("Validating", item["branch"], flush=True)
+        print("=" * 60, flush=True)
+        try:
+            results.append(validate_branch(item))
+        except Exception as exc:  # noqa: BLE001
+            print("Unhandled error:", exc)
+            results.append(
+                {
+                    "branch": item["branch"],
+                    "fe": item["fe"],
+                    "be": item["be"],
+                    "fe_build": "FAIL",
+                    "be_build": "FAIL",
+                    "tests": "FAIL",
+                    "e2e": "FAIL",
+                    "url": "",
+                    "backend_url": "",
+                    "status": f"FAIL-EXCEPTION:{exc}",
+                }
+            )
         write_matrix(results)
+        print(f"Progress: {sum(1 for r in results if r['status']=='PASS')}/{len(results)}", flush=True)
 
     passed = sum(1 for r in results if r["status"] == "PASS")
-    print(f"Validated {passed}/{len(results)} branches")
+    print(f"Validated {passed}/{len(results)} branches", flush=True)
     return 0 if passed == len(results) else 1
 
 
