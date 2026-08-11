@@ -14,11 +14,11 @@ def http(method, url, body=None):
         return r.status, json.loads(r.read().decode() or "{}")
 
 
-print("health", http("GET", "http://127.0.0.1:8000/health")[1])
-print("root", http("GET", "http://127.0.0.1:8000/")[1])
+print("health", http("GET", "http://127.0.0.1:18000/health")[1])
+print("root", http("GET", "http://127.0.0.1:18000/")[1])
 st, task = http(
     "POST",
-    "http://127.0.0.1:8000/tasks",
+    "http://127.0.0.1:18000/tasks",
     {
         "name": "Sample Task",
         "type": "computation",
@@ -28,12 +28,12 @@ st, task = http(
 )
 print("submit", st, task["id"])
 for _ in range(50):
-    _, t = http("GET", f"http://127.0.0.1:8000/tasks/{task['id']}")
+    _, t = http("GET", f"http://127.0.0.1:18000/tasks/{task['id']}")
     if t["status"] in ("completed", "failed"):
         print("final", t["status"], t.get("result"))
         break
     time.sleep(0.1)
-print("queue", http("GET", "http://127.0.0.1:8000/queue/status")[1])
-print("workers", http("GET", "http://127.0.0.1:8000/workers")[1])
-html = urllib.request.urlopen("http://127.0.0.1:8080/").read().decode()
+print("queue", http("GET", "http://127.0.0.1:18000/queue/status")[1])
+print("workers", http("GET", "http://127.0.0.1:18000/workers")[1])
+html = urllib.request.urlopen("http://127.0.0.1:18080/").read().decode()
 print("dashboard", "Distributed Task Queue Dashboard" in html)
