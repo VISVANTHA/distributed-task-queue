@@ -7,6 +7,9 @@ build/
 .venv/
 .venv-fe/
 .venv-be/
+.venvs/
+.validate-*.log
+validation_run.log
 .pytest_cache/
 .mypy_cache/
 .coverage
@@ -16,3 +19,6 @@ _ref_python310/
 validation_results.json
 .DS_Store
 .env
+
+.validate-*.log
+
