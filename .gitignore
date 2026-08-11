@@ -22,3 +22,8 @@ validation_results.json
 
 .validate-*.log
 
+
+VALIDATION_MATRIX.md
+validation_results.json
+.docker-e2e.*
+
