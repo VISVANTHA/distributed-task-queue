@@ -6,13 +6,13 @@ services:
       - ./:/app
     environment:
       DTQ_BACKEND_HOST: 0.0.0.0
-      DTQ_BACKEND_PORT: 8000
+      DTQ_BACKEND_PORT: 18000
       PYTHONPATH: /app/backend_python/src:/app
     command: >
       bash -c "pip install -e backend_python &&
-      python -m uvicorn backend.api:app --host 0.0.0.0 --port 8000"
+      python -m uvicorn backend.api:app --host 0.0.0.0 --port 18000"
     ports:
-      - "8000:8000"
+      - "18000:18000"
 
   frontend:
     image: python:3.9-slim
@@ -21,13 +21,13 @@ services:
       - ./:/app
     environment:
       DTQ_FRONTEND_HOST: 0.0.0.0
-      DTQ_FRONTEND_PORT: 8080
-      DTQ_BACKEND_URL: http://backend:8000
+      DTQ_FRONTEND_PORT: 18080
+      DTQ_BACKEND_URL: http://backend:18000
       PYTHONPATH: /app/frontend_python/src:/app
     command: >
       bash -c "pip install -e frontend_python &&
       python -m frontend.web_server"
     ports:
-      - "8080:8080"
+      - "18080:18080"
     depends_on:
       - backend
