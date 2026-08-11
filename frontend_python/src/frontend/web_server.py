@@ -31,7 +31,7 @@ except Exception:  # pragma: no cover
 
 
 def backend_base() -> str:
-    return os.environ.get("DTQ_BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
+    return os.environ.get("DTQ_BACKEND_URL", "http://127.0.0.1:18000").rstrip("/")
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
@@ -120,7 +120,7 @@ def create_server(host: str = "127.0.0.1", port: int = 8080) -> ThreadingHTTPSer
 
 def main() -> None:
     host = os.environ.get("DTQ_FRONTEND_HOST", "127.0.0.1")
-    port = int(os.environ.get("DTQ_FRONTEND_PORT", "8080"))
+    port = int(os.environ.get("DTQ_FRONTEND_PORT", "18080"))
     server = create_server(host, port)
     print(f"Frontend dashboard listening on http://{host}:{port}/")
     try:

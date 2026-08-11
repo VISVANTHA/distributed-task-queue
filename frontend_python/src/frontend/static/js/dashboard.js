@@ -1,6 +1,6 @@
 (() => {
   const state = {
-    backendUrl: "http://127.0.0.1:8000",
+    backendUrl: "http://127.0.0.1:18000",
     selectedTaskId: null,
     connected: false,
   };
