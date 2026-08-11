@@ -57,12 +57,15 @@ def main() -> int:
     backend = os.environ.get("DTQ_BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
     frontend = os.environ.get("DTQ_FRONTEND_URL", "http://127.0.0.1:8080").rstrip("/")
 
-    # Start stack if not already up
+    # Start stack if not already up (unless caller requires a pre-started stack)
     started = None
+    require_running = os.environ.get("DTQ_E2E_REQUIRE_RUNNING") == "1"
     try:
         http_json("GET", f"{backend}/health")
         print("Stack already running")
     except Exception:
+        if require_running:
+            raise SystemExit("Expected a running stack for E2E, but /health is unreachable")
         env = os.environ.copy()
         env["DTQ_BACKEND_URL"] = backend
         started = subprocess.Popen(
@@ -70,7 +73,7 @@ def main() -> int:
             cwd=str(ROOT),
             env=env,
         )
-        deadline = time.time() + 45
+        deadline = time.time() + 90
         while time.time() < deadline:
             try:
                 http_json("GET", f"{backend}/health")
