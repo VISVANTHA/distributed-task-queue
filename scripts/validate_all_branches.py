@@ -113,8 +113,8 @@ def validate_branch(item: dict) -> dict:
     result["be_build"] = "PASS" if be_dist.exists() and any(be_dist.iterdir()) else "FAIL"
     result["tests"] = "PASS"
 
-    backend_port = "8000"
-    frontend_port = "8080"
+    backend_port = os.environ.get("DTQ_BACKEND_PORT", "18000")
+    frontend_port = os.environ.get("DTQ_FRONTEND_PORT", "18080")
     backend_url = f"http://127.0.0.1:{backend_port}"
     frontend_url = f"http://127.0.0.1:{frontend_port}"
 
@@ -146,11 +146,19 @@ def validate_branch(item: dict) -> dict:
             print(log_path.read_text(encoding="utf-8", errors="ignore")[-3000:])
             return result
 
-        # Verify versions exposed by the LIVE backend match this branch
+        # Verify LIVE backend is THIS app + correct FE/BE versions
         with urllib.request.urlopen(f"{backend_url}/", timeout=5) as resp:
             root_info = json.loads(resp.read().decode())
+        if root_info.get("application") != "Distributed Task Queue":
+            print("Live API is not Distributed Task Queue:", root_info)
+            return result
         if str(root_info.get("frontend_python")) != fe or str(root_info.get("backend_python")) != be:
             print("Live API version mismatch:", root_info)
+            return result
+        with urllib.request.urlopen(frontend_url + "/", timeout=5) as resp:
+            html = resp.read().decode("utf-8", errors="ignore")
+        if "Distributed Task Queue Dashboard" not in html:
+            print("Frontend URL is not the DTQ dashboard:", html[:200])
             return result
 
         e2e_env = env.copy()

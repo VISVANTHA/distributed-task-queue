@@ -14,7 +14,7 @@ class BackendUnavailableError(RuntimeError):
 
 class QueueClient:
     def __init__(self, base_url: Optional[str] = None, timeout: float = 5.0) -> None:
-        self.base_url = (base_url or os.environ.get("DTQ_BACKEND_URL") or "http://127.0.0.1:8000").rstrip("/")
+        self.base_url = (base_url or os.environ.get("DTQ_BACKEND_URL") or "http://127.0.0.1:18000").rstrip("/")
         self.timeout = timeout
 
     def _request(self, method: str, path: str, **kwargs: Any) -> Any:
