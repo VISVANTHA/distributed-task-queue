@@ -142,14 +142,24 @@ def main() -> int:
             if be_docker:
                 name = "dtq-backend-run"
                 stop_container(name)
-                # Install deps then start uvicorn inside container
+                # Phase 1: install deps (blocking) so health checks are not raced
+                install_code = run_in_docker(
+                    expected["be"],
+                    [
+                        "-c",
+                        "import subprocess,sys; "
+                        "subprocess.check_call([sys.executable,'-m','pip','install','-e','/app/backend_python'])",
+                    ],
+                )
+                if install_code != 0:
+                    raise SystemExit("Failed to install backend deps in Docker")
+                # Phase 2: start server
                 code = run_in_docker(
                     expected["be"],
                     [
                         "-c",
                         (
                             "import os,subprocess,sys; "
-                            "subprocess.check_call([sys.executable,'-m','pip','install','-e','/app/backend_python']); "
                             "os.environ['DTQ_BACKEND_HOST']='0.0.0.0'; "
                             f"os.environ['DTQ_BACKEND_PORT']='{backend_port}'; "
                             "raise SystemExit(subprocess.call(["
@@ -185,13 +195,22 @@ def main() -> int:
             if fe_docker:
                 name = "dtq-frontend-run"
                 stop_container(name)
+                install_code = run_in_docker(
+                    expected["fe"],
+                    [
+                        "-c",
+                        "import subprocess,sys; "
+                        "subprocess.check_call([sys.executable,'-m','pip','install','-e','/app/frontend_python'])",
+                    ],
+                )
+                if install_code != 0:
+                    raise SystemExit("Failed to install frontend deps in Docker")
                 code = run_in_docker(
                     expected["fe"],
                     [
                         "-c",
                         (
-                            "import subprocess,sys,os; "
-                            "subprocess.check_call([sys.executable,'-m','pip','install','-e','/app/frontend_python']); "
+                            "import os,subprocess,sys; "
                             f"os.environ['DTQ_BACKEND_URL']='http://host.docker.internal:{backend_port}'; "
                             "os.environ['DTQ_FRONTEND_HOST']='0.0.0.0'; "
                             f"os.environ['DTQ_FRONTEND_PORT']='{frontend_port}'; "
