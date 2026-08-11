@@ -90,10 +90,19 @@ def main() -> int:
         print("Step 13 API /: PASS")
 
         # Dashboard
-        req = urllib.request.Request(frontend + "/")
-        with urllib.request.urlopen(req, timeout=5) as resp:  # noqa: S310
-            html = resp.read().decode("utf-8", errors="ignore")
-        assert "Distributed Task Queue Dashboard" in html
+        html = ""
+        deadline = time.time() + 30
+        while time.time() < deadline:
+            try:
+                req = urllib.request.Request(frontend + "/")
+                with urllib.request.urlopen(req, timeout=5) as resp:  # noqa: S310
+                    html = resp.read().decode("utf-8", errors="ignore")
+                if "Distributed Task Queue Dashboard" in html:
+                    break
+            except Exception:
+                time.sleep(0.5)
+        if "Distributed Task Queue Dashboard" not in html:
+            raise AssertionError(f"Dashboard HTML missing expected title. Got: {html[:300]!r}")
         print("Step 6 Dashboard: PASS")
         print("Step 7 Backend Connection: PASS")
 
