@@ -29,11 +29,23 @@ def run(cmd, cwd=None, env=None) -> None:
 
 
 def ensure_venv(python_exe: str, venv_path: Path) -> Path:
+    if os.name == "nt":
+        py = venv_path / "Scripts" / "python.exe"
+    else:
+        py = venv_path / "bin" / "python"
+    healthy = False
+    if py.exists():
+        probe = subprocess.run(
+            [str(py), "-c", "import sys; print(sys.version)"],
+            capture_output=True,
+            text=True,
+        )
+        healthy = probe.returncode == 0
+    if venv_path.exists() and not healthy:
+        shutil.rmtree(venv_path, ignore_errors=True)
     if not venv_path.exists():
         run([python_exe, "-m", "venv", str(venv_path)])
-    if os.name == "nt":
-        return venv_path / "Scripts" / "python.exe"
-    return venv_path / "bin" / "python"
+    return py
 
 
 def build_package_local(python_exe: str, package_dir: Path) -> None:
@@ -97,7 +109,8 @@ def resolve_runtime(python_ref: str, expected: str, role: str, venv_name: str):
     validate_interpreter(python_ref, expected, role)
     if is_docker_python(python_ref):
         return python_ref, True
-    venv_py = ensure_venv(python_ref, ROOT / venv_name)
+    # Per-version venv paths avoid cross-branch contamination and broken stubs
+    venv_py = ensure_venv(python_ref, ROOT / ".venvs" / f"{venv_name}-{expected}")
     validate_interpreter(str(venv_py), expected, f"{role} venv")
     return str(venv_py), False
 
@@ -116,8 +129,8 @@ def main() -> int:
     if not be_python:
         raise SystemExit(f"FAIL FAST: Backend Python {expected['be']} not found")
 
-    fe_runtime, fe_docker = resolve_runtime(fe_python, expected["fe"], "Frontend", ".venv-fe")
-    be_runtime, be_docker = resolve_runtime(be_python, expected["be"], "Backend", ".venv-be")
+    fe_runtime, fe_docker = resolve_runtime(fe_python, expected["fe"], "Frontend", "fe")
+    be_runtime, be_docker = resolve_runtime(be_python, expected["be"], "Backend", "be")
 
     if fe_docker:
         build_package_docker(expected["fe"], "frontend_python")
