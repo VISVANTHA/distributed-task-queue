@@ -7,7 +7,7 @@ name = "dtq-frontend"
 version = "1.0.0"
 description = "Distributed Task Queue frontend CLI, Python dashboard, and HTML dashboard"
 readme = "README.md"
-requires-python = "==3.9.*"
+requires-python = "==3.11.*"
 dependencies = [
   "httpx>=0.24.0,<0.29.0",
 ]
