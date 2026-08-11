@@ -79,11 +79,32 @@ def validate_branch(item: dict) -> dict:
         result["status"] = "FAIL-INTERPRETER-MISSING"
         return result
 
-    # Clean previous venvs for this combo to avoid contamination
-    for name in (".venv-fe", ".venv-be"):
+    # Recreate venvs only when interpreter major.minor does not match assignment
+    for name, expected_ver in ((".venv-fe", fe), (".venv-be", be)):
         path = ROOT / name
-        if path.exists():
+        py = path / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        reuse = False
+        if py.exists():
+            try:
+                out = subprocess.run(
+                    [str(py), "-c", "import sys; print(f'{sys.version_info[0]}.{sys.version_info[1]}')"],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                ).stdout.strip()
+                reuse = out == expected_ver
+            except Exception:
+                reuse = False
+        if path.exists() and not reuse:
             shutil.rmtree(path, ignore_errors=True)
+
+    # Ensure ports are free before build/e2e
+    subprocess.run(
+        [sys.executable, "-c",
+         "import subprocess,sys;\n"
+         "subprocess.run(['docker','rm','-f','dtq-backend-run','dtq-frontend-run'], capture_output=True)"],
+        check=False,
+    )
 
     build = run([sys.executable, str(ROOT / "build_all.py"), "--skip-e2e"], check=False)
     print(build.stdout)
