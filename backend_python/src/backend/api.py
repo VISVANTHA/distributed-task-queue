@@ -136,7 +136,7 @@ def main() -> None:
     import uvicorn
 
     host = os.environ.get("DTQ_BACKEND_HOST", "127.0.0.1")
-    port = int(os.environ.get("DTQ_BACKEND_PORT", "8000"))
+    port = int(os.environ.get("DTQ_BACKEND_PORT", "18000"))
     uvicorn.run("backend.api:app", host=host, port=port, log_level="info")
 
 
