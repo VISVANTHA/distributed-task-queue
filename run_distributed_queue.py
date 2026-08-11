@@ -120,10 +120,11 @@ def main() -> int:
         fe_build = "PASS" if (ROOT / "frontend_python" / "dist").exists() else "FAIL"
         be_build = "PASS" if (ROOT / "backend_python" / "dist").exists() else "FAIL"
 
+    # Dedicated DTQ ports to avoid collisions with other local apps on 8000/8080
     backend_host = os.environ.get("DTQ_BACKEND_HOST", "127.0.0.1")
-    backend_port = os.environ.get("DTQ_BACKEND_PORT", "8000")
+    backend_port = os.environ.get("DTQ_BACKEND_PORT", "18000")
     frontend_host = os.environ.get("DTQ_FRONTEND_HOST", "127.0.0.1")
-    frontend_port = os.environ.get("DTQ_FRONTEND_PORT", "8080")
+    frontend_port = os.environ.get("DTQ_FRONTEND_PORT", "18080")
     # Host-facing URLs always use loopback for local verification
     backend_url = f"http://127.0.0.1:{backend_port}/"
     frontend_url = f"http://127.0.0.1:{frontend_port}/"
