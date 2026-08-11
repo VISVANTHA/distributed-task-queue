@@ -129,18 +129,20 @@ def validate_branch(item: dict) -> dict:
     env["DTQ_BACKEND_URL"] = backend_url
     env["DTQ_FRONTEND_URL"] = frontend_url
 
+    log_path = ROOT / f".validate-{branch}.log"
+    log_fh = open(log_path, "w", encoding="utf-8")
     proc = subprocess.Popen(
         [sys.executable, str(ROOT / "run_distributed_queue.py")],
         cwd=str(ROOT),
         env=env,
-        stdout=subprocess.PIPE,
+        stdout=log_fh,
         stderr=subprocess.STDOUT,
         text=True,
     )
     try:
         if not wait_url(f"{backend_url}/health") or not wait_url(frontend_url + "/"):
-            out, _ = proc.communicate(timeout=1) if proc.poll() is not None else ("", None)
-            print(out)
+            log_fh.flush()
+            print(log_path.read_text(encoding="utf-8", errors="ignore")[-2000:])
             return result
 
         e2e = run(
@@ -151,6 +153,8 @@ def validate_branch(item: dict) -> dict:
         print(e2e.stdout)
         if e2e.returncode != 0:
             print(e2e.stderr)
+            log_fh.flush()
+            print(log_path.read_text(encoding="utf-8", errors="ignore")[-2000:])
             return result
 
         result["e2e"] = "PASS"
@@ -165,6 +169,11 @@ def validate_branch(item: dict) -> dict:
             proc.wait(timeout=8)
         except Exception:
             proc.kill()
+        try:
+            log_fh.close()
+        except Exception:
+            pass
+        subprocess.run(["docker", "rm", "-f", "dtq-backend-run", "dtq-frontend-run"], capture_output=True)
 
 
 def write_matrix(results):
