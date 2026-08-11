@@ -38,11 +38,25 @@ def wait_url(url: str, timeout: float = 30.0) -> bool:
 
 
 def ensure_venv(python_exe: str, venv_path: Path) -> Path:
+    import shutil
+
+    if os.name == "nt":
+        py = venv_path / "Scripts" / "python.exe"
+    else:
+        py = venv_path / "bin" / "python"
+    healthy = False
+    if py.exists():
+        probe = subprocess.run(
+            [str(py), "-c", "import sys; print(sys.version)"],
+            capture_output=True,
+            text=True,
+        )
+        healthy = probe.returncode == 0
+    if venv_path.exists() and not healthy:
+        shutil.rmtree(venv_path, ignore_errors=True)
     if not venv_path.exists():
         subprocess.run([python_exe, "-m", "venv", str(venv_path)], check=True)
-    if os.name == "nt":
-        return venv_path / "Scripts" / "python.exe"
-    return venv_path / "bin" / "python"
+    return py
 
 
 def stop_container(name: str) -> None:
@@ -69,8 +83,16 @@ def main() -> int:
     fe_docker = is_docker_python(fe_python)
     be_docker = is_docker_python(be_python)
 
-    fe_venv = fe_python if fe_docker else ensure_venv(fe_python, ROOT / ".venv-fe")
-    be_venv = be_python if be_docker else ensure_venv(be_python, ROOT / ".venv-be")
+    fe_venv = (
+        fe_python
+        if fe_docker
+        else ensure_venv(fe_python, ROOT / ".venvs" / f"fe-{expected['fe']}")
+    )
+    be_venv = (
+        be_python
+        if be_docker
+        else ensure_venv(be_python, ROOT / ".venvs" / f"be-{expected['be']}")
+    )
 
     if not fe_docker:
         subprocess.run(
