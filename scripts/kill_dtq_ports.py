@@ -14,7 +14,7 @@ def main() -> int:
     )
     if sys.platform.startswith("win"):
         ps = r"""
-$ports = 8000,8080
+$ports = 8000,8080,18000,18080
 foreach ($p in $ports) {
   Get-NetTCPConnection -LocalPort $p -ErrorAction SilentlyContinue |
     ForEach-Object {
