@@ -46,15 +46,15 @@ def run_in_docker(
         "-e",
         "PYTHONPATH=/app/backend_python/src:/app/frontend_python/src:/app",
         "-e",
-        f"DTQ_BACKEND_URL={os.environ.get('DTQ_BACKEND_URL', 'http://host.docker.internal:8000')}",
+        f"DTQ_BACKEND_URL={os.environ.get('DTQ_BACKEND_URL', 'http://host.docker.internal:18000')}",
         "-e",
         f"DTQ_BACKEND_HOST={os.environ.get('DTQ_BACKEND_HOST', '0.0.0.0')}",
         "-e",
-        f"DTQ_BACKEND_PORT={os.environ.get('DTQ_BACKEND_PORT', '8000')}",
+        f"DTQ_BACKEND_PORT={os.environ.get('DTQ_BACKEND_PORT', '18000')}",
         "-e",
         f"DTQ_FRONTEND_HOST={os.environ.get('DTQ_FRONTEND_HOST', '0.0.0.0')}",
         "-e",
-        f"DTQ_FRONTEND_PORT={os.environ.get('DTQ_FRONTEND_PORT', '8080')}",
+        f"DTQ_FRONTEND_PORT={os.environ.get('DTQ_FRONTEND_PORT', '18080')}",
     ]
     if detach:
         docker_args.append("-d")
