@@ -75,32 +75,27 @@ def version_matches(actual: Tuple[int, int, int], expected: str) -> bool:
     return actual[0] == int(major) and actual[1] == int(minor)
 
 
-def find_python(version: str) -> Optional[str]:
-    """Locate a Python interpreter for the given major.minor version."""
+def find_python(version: str, allow_docker: bool = True) -> Optional[str]:
+    """Locate a Python interpreter for the given major.minor version.
+
+    Returns a local executable path, or the sentinel ``docker:<version>`` when
+    only an official Docker image can provide that exact version.
+    """
     candidates = []
 
     # py launcher
-    for args in ([f"-{version}"], [f"-{version}", "-c", "import sys; print(sys.executable)"]):
-        try:
-            if len(args) == 1:
-                result = subprocess.run(
-                    ["py", args[0], "-c", "import sys; print(sys.executable)"],
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-            else:
-                result = subprocess.run(
-                    ["py"] + args,
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-            path = (result.stdout or "").strip()
-            if result.returncode == 0 and path and Path(path).exists():
-                candidates.append(path)
-        except Exception:
-            pass
+    try:
+        result = subprocess.run(
+            ["py", f"-{version}", "-c", "import sys; print(sys.executable)"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        path = (result.stdout or "").strip()
+        if result.returncode == 0 and path and Path(path).exists():
+            candidates.append(path)
+    except Exception:
+        pass
 
     # Common Windows install locations
     local = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Python"
@@ -119,10 +114,45 @@ def find_python(version: str) -> Optional[str]:
                 return path
         except Exception:
             continue
+
+    if allow_docker:
+        # Exact version via official image — not a silent upgrade/downgrade.
+        try:
+            inspect = subprocess.run(
+                ["docker", "image", "inspect", f"python:{version}-slim"],
+                capture_output=True,
+                check=False,
+            )
+            if inspect.returncode != 0:
+                pull = subprocess.run(
+                    ["docker", "pull", f"python:{version}-slim"],
+                    capture_output=True,
+                    check=False,
+                )
+                if pull.returncode != 0:
+                    return None
+            return f"docker:{version}"
+        except Exception:
+            return None
     return None
 
 
+def is_docker_python(executable: str) -> bool:
+    return str(executable).startswith("docker:")
+
+
+def docker_version_of(executable: str) -> str:
+    return str(executable).split(":", 1)[1]
+
+
 def validate_interpreter(executable: str, expected: str, role: str) -> None:
+    if is_docker_python(executable):
+        ver = docker_version_of(executable)
+        if ver != expected:
+            raise SystemExit(
+                f"FAIL FAST: {role} Docker Python is {ver} but expected {expected}"
+            )
+        return
     actual = python_version_tuple(executable)
     if not version_matches(actual, expected):
         raise SystemExit(
@@ -132,6 +162,10 @@ def validate_interpreter(executable: str, expected: str, role: str) -> None:
 
 
 def format_version(executable: str) -> str:
+    if is_docker_python(executable):
+        from scripts.docker_python import docker_python_version
+
+        return docker_python_version(docker_version_of(executable))
     major, minor, patch = python_version_tuple(executable)
     return f"{major}.{minor}.{patch}"
 
