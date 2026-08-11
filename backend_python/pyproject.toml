@@ -7,7 +7,7 @@ name = "dtq-backend"
 version = "1.0.0"
 description = "Distributed Task Queue backend API, workers, and scheduler"
 readme = "README.md"
-requires-python = "==3.10.*"
+requires-python = "==3.12.*"
 dependencies = [
   "fastapi>=0.100.0,<0.116.0",
   "uvicorn[standard]>=0.22.0,<0.35.0",
