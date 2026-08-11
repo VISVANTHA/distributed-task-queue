@@ -54,8 +54,8 @@ def main() -> int:
     print("Step 2 Frontend Build: PASS")
     print("Step 3 Backend Build: PASS")
 
-    backend = os.environ.get("DTQ_BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
-    frontend = os.environ.get("DTQ_FRONTEND_URL", "http://127.0.0.1:8080").rstrip("/")
+    backend = os.environ.get("DTQ_BACKEND_URL", "http://127.0.0.1:18000").rstrip("/")
+    frontend = os.environ.get("DTQ_FRONTEND_URL", "http://127.0.0.1:18080").rstrip("/")
 
     # Start stack if not already up (unless caller requires a pre-started stack)
     started = None
@@ -89,7 +89,7 @@ def main() -> int:
         print("Step 13 API /health: PASS")
 
         status, root = http_json("GET", f"{backend}/")
-        assert root.get("application") == "Distributed Task Queue"
+        assert root.get("application") == "Distributed Task Queue", root
         print("Step 13 API /: PASS")
 
         # Dashboard
